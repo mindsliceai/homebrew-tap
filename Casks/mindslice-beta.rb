@@ -1,17 +1,14 @@
 cask "mindslice-beta" do
   arch arm: "arm64", intel: "amd64"
 
-  version "1.0.0"
-  sha256 arm:   "3f435542fe8b52a215a77b38123334c8c92cef5526be5941ec1ce93123e4e890",
-         intel: "2f0b3ebc3457305262dbbee85f44f454bd07a2f45a6e6e248b9ae635c286d22e"
+  version "1.1.1"
+  sha256 arm:   "3782d4ab6d2c1e692420bb1225f0ade8a0440f9b4de3d6512e7f9ce0f625d704",
+         intel: "8ecfb71ebea08064878ee1702cb9a160c934d51b45e08be82d26344b54d908c5"
 
   url "https://github.com/mindsliceai/mindslice-releases/releases/download/v#{version}/mindslice-macos_#{arch}.tar.gz"
   name "Mindslice Beta"
   desc "Experimental Mindslice desktop app, CLI, and local service"
   homepage "https://www.mindslice.ai/"
-
-  # Remove when the cask points to a beta with beta-cask ownership support.
-  disable! date: "2026-12-05", because: "version 1.0.0 cannot verify the beta cask installation"
 
   depends_on :macos
 
