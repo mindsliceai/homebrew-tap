@@ -1,9 +1,9 @@
 cask "mindslice-beta" do
   arch arm: "arm64", intel: "amd64"
 
-  version "1.1.1"
-  sha256 arm:   "3782d4ab6d2c1e692420bb1225f0ade8a0440f9b4de3d6512e7f9ce0f625d704",
-         intel: "8ecfb71ebea08064878ee1702cb9a160c934d51b45e08be82d26344b54d908c5"
+  version "1.1.2"
+  sha256 arm:   "9f54e86e6e0ac04c0beb425e81b5042a04f602c97e6f6a8034136327065c91c1",
+         intel: "2c4ab9e430497143d1529e20dc6a0d183ac059d5d1bc68541bfa71c533af8fbb"
 
   url "https://github.com/mindsliceai/mindslice-releases/releases/download/v#{version}/mindslice-macos_#{arch}.tar.gz"
   name "Mindslice Beta"
