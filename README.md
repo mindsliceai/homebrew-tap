@@ -34,7 +34,9 @@ The service manages your homebase and project connections and keeps local
 context views up to date. It runs in the background, even after you close the
 terminal. Start it before using the setup commands below; stop it when needed
 with `mindslice service stop`. For a Homebrew-managed service, stopping it also
-disables automatic startup; turn that back on with `mindslice settings`.
+disables automatic startup on the legacy macOS Homebrew path. For the unified
+cask, stopping it preserves Linux startup enablement or macOS agent registration.
+Check the current state with `mindslice service status` or `mindslice settings`.
 
 ### 2. Set up your homebase
 
