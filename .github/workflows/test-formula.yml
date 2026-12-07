@@ -1,33 +1,57 @@
-name: Test formula
+name: Test unified Homebrew package
 
 on:
   pull_request:
     paths:
+      - "Casks/mindslice.rb"
+      - "Formula/mindslice-service.rb"
       - "Formula/mindslice.rb"
+      - ".github/workflows/test-formula.yml"
   push:
     branches:
       - main
     paths:
+      - "Casks/mindslice.rb"
+      - "Formula/mindslice-service.rb"
       - "Formula/mindslice.rb"
+      - ".github/workflows/test-formula.yml"
 
 jobs:
   test:
+    name: Unified package (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     permissions:
       contents: read
     strategy:
+      fail-fast: false
       matrix:
-        os:
-          - macos-latest
-          - ubuntu-24.04
+        os: [macos-latest, ubuntu-24.04]
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Audit, install, and test formula
+      - name: Audit, install, upgrade, and test unified package
         env:
           GITHUB_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        shell: bash
         run: |
+          if [ ! -f Casks/mindslice.rb ]; then
+            if [ -f Formula/mindslice-service.rb ] ||
+               { [ "$GITHUB_EVENT_NAME" = "pull_request" ] &&
+                 git cat-file -e "$GITHUB_BASE_SHA:Casks/mindslice.rb" 2>/dev/null; }; then
+              echo "Unified cask is missing from this update." >&2
+              exit 1
+            fi
+            echo "Stable unified cask has not been introduced yet."
+            exit 0
+          fi
+          new_version="$(sed -nE "s/^[[:space:]]*version ['\"]([^'\"]+)['\"].*/\\1/p" Casks/mindslice.rb)"
+          if [[ ! "$new_version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "Unified cask must have one numeric release version." >&2
+            exit 1
+          fi
           if [ "$RUNNER_OS" = "Linux" ]; then
             NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
             eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
@@ -36,29 +60,41 @@ jobs:
           fi
           brew tap-new --no-git mindsliceai/tap
           tap_path="$(brew --repository mindsliceai/tap)"
-          mkdir -p "$tap_path/Formula"
-          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-            git fetch --no-tags --depth=1 origin "$GITHUB_BASE_SHA"
-            git show FETCH_HEAD:Formula/mindslice.rb > "$RUNNER_TEMP/mindslice-previous.rb"
-            cp "$RUNNER_TEMP/mindslice-previous.rb" "$tap_path/Formula/mindslice.rb"
-            brew trust --formula mindsliceai/tap/mindslice
-            brew install mindsliceai/tap/mindslice
+          mkdir -p "$tap_path/Casks" "$tap_path/Formula"
+          cp Formula/mindslice-service.rb "$tap_path/Formula/mindslice-service.rb"
+          brew trust --cask mindsliceai/tap/mindslice
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            brew trust --formula mindsliceai/tap/mindslice-service
           fi
-          cp Formula/mindslice.rb "$tap_path/Formula/mindslice.rb"
-          brew trust --formula mindsliceai/tap/mindslice
-          brew audit --strict mindsliceai/tap/mindslice
-          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-            brew upgrade mindsliceai/tap/mindslice
+          previous=false
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ] &&
+             git cat-file -e "$GITHUB_BASE_SHA:Casks/mindslice.rb" 2>/dev/null; then
+            git show "$GITHUB_BASE_SHA:Casks/mindslice.rb" > "$tap_path/Casks/mindslice.rb"
+            previous_version="$(sed -nE "s/^[[:space:]]*version ['\"]([^'\"]+)['\"].*/\\1/p" "$tap_path/Casks/mindslice.rb")"
+            if [ "$previous_version" != "$new_version" ]; then
+              brew install mindsliceai/tap/mindslice
+              previous=true
+            fi
+          fi
+          cp Casks/mindslice.rb "$tap_path/Casks/mindslice.rb"
+          brew audit --cask mindsliceai/tap/mindslice
+          if [ "$previous" = true ]; then
+            brew upgrade mindslice
           else
             brew install mindsliceai/tap/mindslice
           fi
-          brew test mindsliceai/tap/mindslice
-          mindslice --help
-          if [ "$RUNNER_OS" = "Linux" ]; then
-            opt_prefix="$(brew --prefix mindsliceai/tap/mindslice)"
-            test -x "$opt_prefix/libexec/Mindslice/bin/mindslice"
-            test -x "$opt_prefix/libexec/Mindslice/bin/mindslice-desktop"
-            test "$("$opt_prefix/libexec/Mindslice/bin/mindslice-desktop" --version)" \
-              = "$(mindslice --version | sed 's/^mindslice //')"
+          test "$(mindslice --version)" = "mindslice $new_version"
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            desktop="$HOME/Applications/Mindslice.app/Contents/MacOS/mindslice-desktop"
+            codesign --verify --deep --strict "$HOME/Applications/Mindslice.app"
+          else
+            desktop="$HOME/Applications/Mindslice/bin/mindslice-desktop"
           fi
-          brew uninstall --force mindsliceai/tap/mindslice
+          test -x "$desktop"
+          test "$("$desktop" --version)" = "$new_version"
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            mindslice service start
+            mindslice service status
+            mindslice service stop
+          fi
+          brew uninstall --cask mindsliceai/tap/mindslice

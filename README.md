@@ -10,16 +10,17 @@ across projects.
 
 ## Get started
 
-On macOS or Linux, install the Mindslice CLI with Homebrew:
+On macOS or Linux, install Mindslice with Homebrew:
 
 ```sh
 brew install mindsliceai/tap/mindslice
 ```
 
-Starting with the first release that includes the Linux desktop bundle, the
-formula will also install `mindslice-desktop`; launch it from a graphical
-session. GTK 4 and WebKitGTK 6.0 are system runtime dependencies. The formula
-does not yet create a desktop menu entry or register graphical autostart.
+Once the unified cask is released, this command installs the matching desktop,
+CLI and service. Earlier stable versions use a CLI-only macOS formula.
+On Linux, the desktop requires GTK 4 and WebKitGTK 6.0.
+Homebrew and direct downloads are alternative installation owners; do not
+install both, or the beta cask, at the same time.
 
 ### 1. Start the local service
 
@@ -86,11 +87,17 @@ mindslice reader
 Check the connection status, list the knowledge selected for this project, or
 open the URL printed by `mindslice reader` to browse it locally.
 
-Run `mindslice --help` for more options. To upgrade:
+Run `mindslice --help` for more options. For the unified desktop package,
+prefer the coordinated command shown by **About Mindslice > Check for
+Updates**. Before a bare Homebrew upgrade, quit the desktop and stop the
+service; restore them afterward as needed:
 
 ```sh
 brew upgrade mindslice
 ```
+
+macOS apps are ad-hoc signed rather than Apple-notarized. See
+[download security](https://www.mindslice.ai/docs/download-security).
 
 For other platforms, download an archive from
 [Mindslice Releases](https://github.com/mindsliceai/mindslice-releases/releases).
